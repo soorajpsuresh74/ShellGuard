@@ -1,0 +1,13 @@
+[package]
+name = "shellguard"
+version = "0.1.0"
+edition = "2021"
+description = "ShellGuard is an open-source, lightweight Identity and Access Management (IAM) system built with Rust and a terminal-based admin console using Ratatui. It provides developers and administrators a modern, secure, and developer-friendly alternative to heavy IAM platforms like Keycloak."
+authors = ["Sooraj"]
+
+[dependencies]
+actix-web = "4.12.1"
+crossterm = "0.29.0"
+ratatui = "0.30.0"
+tokio = { version = "1.49.0", features = ["full"] }
+
