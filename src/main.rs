@@ -1,28 +1,12 @@
-mod backend;
-mod tui;
-mod utils;
+use shellguard::backend;
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    println!("Starting ShellGuard IAM...");
-
-    let (tx, rx) = std::sync::mpsc::channel();
-    let tx1 = tx.clone();
-    
-    std::thread::spawn(move || {
-        let result = tui::run_tui();
-        let _ = tx1.send(result);
-    });
-
-    let backend_result = backend::run_backend().await;
-    
-    let _ = rx.recv();
-    
-    if let Err(e) = backend_result {
+    println!("Starting ShellGuard IAM Backend...");
+    if let Err(e) = backend::run_backend().await {
         eprintln!("Backend error: {}", e);
     }
 
-    println!("ShellGuard exited.");
+    println!("ShellGuard Backend exited.");
     Ok(())
 }
-
