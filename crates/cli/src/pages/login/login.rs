@@ -1,32 +1,56 @@
 use ratatui::{
     prelude::*,
-    widgets::{Block, BorderType, Borders, Clear, Paragraph, Wrap},
+    widgets::{Block, BorderType, Borders, Paragraph},
 };
 
 use super::struct_def::{Login, InputMode};
+use crate::components::logo::logo::LOGO_FRAMES;
 
 pub fn draw_login_page(f: &mut Frame, app: &Login) {
-    let area = centered_rect(60, 12, f.size());
+    let area = centered_rect(60, 25, f.size());
 
+    // Split the area into two parts: Logo (top) and Login Box (bottom)
+    let main_layout = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(8), // Logo height
+            Constraint::Length(1), // Gap
+            Constraint::Min(10),   // Login Box height
+        ])
+        .split(area);
+
+    // Smooth RGB transition using sine waves
+    let t = app.logo_frame as f64 * 0.1;
+    let r = (t.sin() * 127.0 + 128.0) as u8;
+    let g = ((t + 2.0).sin() * 127.0 + 128.0) as u8;
+    let b = ((t + 4.0).sin() * 127.0 + 128.0) as u8;
+    let current_color = Color::Rgb(r, g, b);
+
+    let logo_text = LOGO_FRAMES[app.logo_frame % LOGO_FRAMES.len()];
+
+    let logo = Paragraph::new(logo_text)
+        .alignment(Alignment::Center)
+        .style(Style::default().fg(current_color).add_modifier(Modifier::BOLD));
+    f.render_widget(logo, main_layout[0]);
+
+    // --- Login Box Section ---
+    let login_area = main_layout[2];
+    
     let main_block = Block::default()
         .title("Login")
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded);
-
-    f.render_widget(main_block, area);
+    f.render_widget(main_block, login_area);
 
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .margin(2)
-        .constraints(
-            [
-                Constraint::Length(3), // Username
-                Constraint::Length(3),
-                Constraint::Min(1),
-            ]
-            .as_ref(),
-        )
-        .split(area);
+        .margin(1)
+        .constraints([
+            Constraint::Length(3), // Username
+            Constraint::Length(3), // Password
+            Constraint::Min(1),    // Message
+        ])
+        .split(login_area);
 
     let (user_style, pass_style) = match app.input_mode {
         InputMode::Username => (Style::default().fg(Color::Yellow), Style::default()),

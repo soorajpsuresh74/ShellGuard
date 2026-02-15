@@ -3,6 +3,7 @@ pub struct Login {
     pub password: String,
     pub input_mode: InputMode,
     pub message: String,
+    pub logo_frame: usize,
 }
 
 pub enum InputMode {

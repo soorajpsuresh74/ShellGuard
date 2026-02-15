@@ -1,4 +1,5 @@
 use std::io;
+use std::time::{Duration, Instant};
 use crossterm::{
     event::{DisableMouseCapture, EnableMouseCapture},
     execute,
@@ -7,6 +8,7 @@ use crossterm::{
 use ratatui::{backend::CrosstermBackend, Terminal};
 
 mod pages;
+mod components;
 
 use pages::login::{Login, InputMode, draw_login_page, handle_input};
 
@@ -24,11 +26,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         password: String::new(),
         input_mode: InputMode::Username,
         message: String::new(),
+        logo_frame: 0,
     };
+
+    let mut last_tick = Instant::now();
 
     // 3. Main Loop
     loop {
         terminal.draw(|f| draw_login_page(f, &app))?;
+
+        if last_tick.elapsed() >= Duration::from_millis(400) {
+            app.logo_frame = app.logo_frame.wrapping_add(1);
+            last_tick = Instant::now();
+        }
 
         // handle_input returns true if Enter is pressed (exit condition)
         if handle_input(&mut app) {
