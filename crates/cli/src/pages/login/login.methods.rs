@@ -3,12 +3,12 @@ use crossterm::event::{
 };
 use crossterm::terminal::size;
 use std::time::Duration;
-use super::struct_def::{Login, InputMode};
+use super::struct_def::{Login, InputMode, LoginAction};
 
-pub fn handle_input(app: &mut Login) -> bool {
+pub fn handle_input(app: &mut Login) -> LoginAction {
     // Check if an event is available within 10ms to allow the animation loop to run.
     if !event::poll(Duration::from_millis(10)).unwrap() {
-        return false;
+        return LoginAction::None;
     }
 
     let event = event::read().unwrap();
@@ -17,13 +17,13 @@ pub fn handle_input(app: &mut Login) -> bool {
         // ---------- KEYBOARD ----------
         Event::Key(key) => {
             if key.kind != KeyEventKind::Press {
-                return false;
+                return LoginAction::None;
             }
 
             match key.code {
-                KeyCode::Esc => return true,
+                KeyCode::Esc => return LoginAction::Exit,
 
-                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return true,
+                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return LoginAction::Exit,
 
                 KeyCode::Tab | KeyCode::BackTab => {
                     app.input_mode = match app.input_mode {
@@ -38,7 +38,7 @@ pub fn handle_input(app: &mut Login) -> bool {
                         if app.username.trim().is_empty() || app.password.trim().is_empty() {
                             app.message = "Username and Password are required!".to_string();
                         } else {
-                            return true;
+                            return LoginAction::Submit;
                         }
                     }
                 },
@@ -99,5 +99,5 @@ pub fn handle_input(app: &mut Login) -> bool {
         _ => {}
     }
 
-    false
+    LoginAction::None
 }

@@ -5,6 +5,6 @@ pub mod methods;
 #[path = "login.rs"]
 pub mod view;
 
-pub use struct_def::{Login, InputMode};
+pub use struct_def::{Login, InputMode, LoginAction};
 pub use methods::handle_input;
 pub use view::draw_login_page;

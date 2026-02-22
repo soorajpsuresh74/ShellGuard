@@ -9,8 +9,10 @@ use ratatui::{backend::CrosstermBackend, Terminal};
 
 mod pages;
 mod components;
+mod utils;
 
-use pages::login::{Login, InputMode, draw_login_page, handle_input};
+use pages::login::{Login, InputMode, LoginAction, draw_login_page, handle_input};
+use utils::api;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // 1. Setup Terminal
@@ -30,7 +32,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let mut last_tick = Instant::now();
-
     // 3. Main Loop
     loop {
         terminal.draw(|f| draw_login_page(f, &app))?;
@@ -41,8 +42,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         // handle_input returns true if Enter is pressed (exit condition)
-        if handle_input(&mut app) {
-            break;
+        match handle_input(&mut app) {
+            LoginAction::Exit => break,
+            LoginAction::Submit => {
+                let config = api::get_config();
+                match api::login_user(&config, &app.username, &app.password) {
+                    Ok(msg) => {
+                        app.message = msg;
+                        // TODO: Transition to dashboard or next screen here
+                    }
+                    Err(err) => app.message = err,
+                }
+            }
+            LoginAction::None => {}
         }
     }
 

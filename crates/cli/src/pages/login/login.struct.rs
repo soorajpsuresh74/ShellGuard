@@ -10,3 +10,9 @@ pub enum InputMode {
     Username,
     Password,
 }
+
+pub enum LoginAction {
+    None,
+    Submit,
+    Exit,
+}
