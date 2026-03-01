@@ -10,7 +10,9 @@ use ratatui::{backend::CrosstermBackend, Terminal};
 mod pages;
 mod components;
 mod utils;
+mod configs;
 
+use crate::components::buttons::login::login_button;
 use pages::login::{Login, InputMode, LoginAction, draw_login_page, handle_input};
 use utils::api;
 
@@ -29,6 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         input_mode: InputMode::Username,
         message: String::new(),
         logo_frame: 0,
+        login_button: login_button(),
     };
 
     let mut last_tick = Instant::now();

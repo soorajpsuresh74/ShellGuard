@@ -1,4 +1,4 @@
-use super::config::Config;
+use crate::configs::Config;
 
 pub fn get_config() -> Config {
     let config = Config::new();

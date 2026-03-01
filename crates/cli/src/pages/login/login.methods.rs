@@ -25,16 +25,26 @@ pub fn handle_input(app: &mut Login) -> LoginAction {
 
                 KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return LoginAction::Exit,
 
-                KeyCode::Tab | KeyCode::BackTab => {
+                KeyCode::Tab => {
                     app.input_mode = match app.input_mode {
                         InputMode::Username => InputMode::Password,
+                        InputMode::Password => InputMode::Button,
+                        InputMode::Button => InputMode::Username,
+                    };
+                }
+
+                KeyCode::BackTab => {
+                    app.input_mode = match app.input_mode {
+                        InputMode::Username => InputMode::Button,
                         InputMode::Password => InputMode::Username,
+                        InputMode::Button => InputMode::Password,
                     };
                 }
 
                 KeyCode::Enter => match app.input_mode {
                     InputMode::Username => app.input_mode = InputMode::Password,
-                    InputMode::Password => {
+                    InputMode::Password => app.input_mode = InputMode::Button,
+                    InputMode::Button => {
                         if app.username.trim().is_empty() || app.password.trim().is_empty() {
                             app.message = "Username and Password are required!".to_string();
                         } else {
@@ -48,6 +58,7 @@ pub fn handle_input(app: &mut Login) -> LoginAction {
                     match app.input_mode {
                         InputMode::Username => { app.username.pop(); }
                         InputMode::Password => { app.password.pop(); }
+                        InputMode::Button => {}
                     }
                 }
 
@@ -56,6 +67,7 @@ pub fn handle_input(app: &mut Login) -> LoginAction {
                     match app.input_mode {
                         InputMode::Username => app.username.push(c),
                         InputMode::Password => app.password.push(c),
+                        InputMode::Button => {}
                     }
                 }
 
@@ -80,7 +92,8 @@ pub fn handle_input(app: &mut Login) -> LoginAction {
                     // Offsets based on Layout in login.rs:
                     // Logo(8) + Gap(1) + Margin(1) = 10
                     let username_y_start = area_y + 10;
-                    let password_y_start = area_y + 13; // Username is 3 high
+                    let password_y_start = username_y_start + 3; // Username is 3 high
+                    let button_y_start = password_y_start + 3 + 1; // Password(3) + Gap(1)
                     let input_width = area_width - 2; // Margin(1) on both sides
 
                     if x >= area_x + 1 && x < area_x + 1 + input_width {
@@ -88,6 +101,19 @@ pub fn handle_input(app: &mut Login) -> LoginAction {
                             app.input_mode = InputMode::Username;
                         } else if y >= password_y_start && y < password_y_start + 3 {
                             app.input_mode = InputMode::Password;
+                        }
+                    }
+
+                    let button_width = app.login_button.size.0;
+                    let button_x_start = area_x + 1 + (input_width.saturating_sub(button_width)) / 2;
+
+                    if x >= button_x_start && x < button_x_start + button_width && y >= button_y_start && y < button_y_start + 3 {
+                        app.input_mode = InputMode::Button;
+                        // Submit on click
+                        if app.username.trim().is_empty() || app.password.trim().is_empty() {
+                            app.message = "Username and Password are required!".to_string();
+                        } else {
+                            return LoginAction::Submit;
                         }
                     }
                 }

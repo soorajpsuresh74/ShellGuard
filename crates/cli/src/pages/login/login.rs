@@ -48,28 +48,55 @@ pub fn draw_login_page(f: &mut Frame, app: &Login) {
         .constraints([
             Constraint::Length(3), // Username
             Constraint::Length(3), // Password
+            Constraint::Length(1), // Gap
+            Constraint::Length(3), // Button
             Constraint::Min(1),    // Message
         ])
         .split(login_area);
 
-    let (user_style, pass_style) = match app.input_mode {
-        InputMode::Username => (Style::default().fg(Color::Yellow), Style::default()),
-        InputMode::Password => (Style::default(), Style::default().fg(Color::Yellow)),
+    let (user_style, pass_style, button_border_style) = match app.input_mode {
+        InputMode::Username => (
+            Style::default().fg(Color::Yellow),
+            Style::default(),
+            Style::default(),
+        ),
+        InputMode::Password => (
+            Style::default(),
+            Style::default().fg(Color::Yellow),
+            Style::default(),
+        ),
+        InputMode::Button => (
+            Style::default(),
+            Style::default(),
+            Style::default().fg(Color::Yellow),
+        ),
     };
 
     let username = Paragraph::new(app.username.as_str())
         .block(Block::default().borders(Borders::ALL).title("Username").border_style(user_style));
-    
+
     let password_masked: String = app.password.chars().map(|_| '*').collect();
     let password = Paragraph::new(password_masked.as_str())
         .block(Block::default().borders(Borders::ALL).title("Password").border_style(pass_style));
+
+    let button_widget = Paragraph::new(app.login_button.label.as_str())
+        .alignment(Alignment::Center)
+        .block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .border_style(button_border_style),
+        );
+
+    let button_area = centered_rect_horizontal(app.login_button.size.0, chunks[3]);
 
     let message = Paragraph::new(app.message.as_str())
         .alignment(Alignment::Center);
 
     f.render_widget(username, chunks[0]);
     f.render_widget(password, chunks[1]);
-    f.render_widget(message, chunks[2]);
+    f.render_widget(button_widget, button_area);
+    f.render_widget(message, chunks[4]);
 
     match app.input_mode {
         InputMode::Username => f.set_cursor(
@@ -80,6 +107,7 @@ pub fn draw_login_page(f: &mut Frame, app: &Login) {
             chunks[1].x + 1 + app.password.chars().count() as u16,
             chunks[1].y + 1,
         ),
+        InputMode::Button => {} // No cursor when button is focused
     }
 }
 
@@ -101,4 +129,15 @@ fn centered_rect(width: u16, height: u16, r: Rect) -> Rect {
             Constraint::Min(0),
         ])
         .split(popup_layout[1])[1]
+}
+
+fn centered_rect_horizontal(width: u16, r: Rect) -> Rect {
+    Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([
+            Constraint::Length((r.width.saturating_sub(width)) / 2),
+            Constraint::Length(width),
+            Constraint::Min(0),
+        ])
+        .split(r)[1]
 }
