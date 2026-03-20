@@ -7,6 +7,9 @@ pub async fn login(
     State(service): State<AuthService>,
     Json(payload): Json<LoginRequest>,
 ) -> impl IntoResponse {
+
+    println!("Login attempt for user: {}", payload.username);
+
     match service.login(payload).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
         Err(err) => (StatusCode::UNAUTHORIZED, Json(json!({ "error": err }))).into_response(),

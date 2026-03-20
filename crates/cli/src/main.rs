@@ -53,6 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Ok(msg) => {
                         app.message = msg;
                         // TODO: Transition to dashboard or next screen here
+                        // app.screen = Screen::Dashboard;
                     }
                     Err(err) => app.message = err,
                 }

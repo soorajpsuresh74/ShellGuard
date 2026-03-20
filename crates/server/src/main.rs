@@ -21,6 +21,6 @@ async fn main() {
 
     // 3. Run Server
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
-    println!("Server running on http://localhost:8080");
+    // println!("Server running on http://localhost:8080");
     axum::serve(listener, app).await.unwrap();
 }
