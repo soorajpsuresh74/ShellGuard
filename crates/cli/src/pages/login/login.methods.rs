@@ -3,7 +3,7 @@ use crossterm::event::{
 };
 use crossterm::terminal::size;
 use std::time::Duration;
-use super::struct_def::{Login, InputMode, LoginAction, Toast, ToastLevel};
+use super::struct_def::{Login, InputMode, LoginAction};
 
 pub fn handle_input(app: &mut Login) -> LoginAction {
     // Check if an event is available within 10ms to allow the animation loop to run.
