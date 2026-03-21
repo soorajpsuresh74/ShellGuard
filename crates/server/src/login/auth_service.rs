@@ -16,17 +16,23 @@ impl AuthService {
 
     pub async fn login(&self, req: LoginRequest) -> Result<LoginResponse, String> {
         // 1. Validate User
-        let _user = self.repo.find_by_username(&req.username).await
-            .ok_or("User not found")?;
+        let user = self.repo.find_by_username(&req.username).await;
 
-        // 2. Validate Password (TODO: Use Argon2 verify here)
-        if req.password != "password" {
-            return Err("Invalid credentials".to_string());
+        // 2. Validate credentials
+        if let Some(_user_found) = user {
+            if req.password == "password" { // TODO: Use Argon2 verify here
+                // 3. Generate Token
+                return Ok(LoginResponse {
+                    token: "fake-jwt-token-123".to_string(),
+                });
+            }
         }
 
-        // 3. Generate Token (TODO: Generate real JWT)
-        Ok(LoginResponse {
-            token: "fake-jwt-token-123".to_string(),
-        })
+        // 4. If login fails, check if it's the initial run and provide a helpful message.
+        if self.repo.count_users().await == 1 {
+            return Err("Login failed. On first run, use Username: 'admin', Password: 'password'".to_string());
+        }
+
+        Err("Invalid username or password".to_string())
     }
 }
