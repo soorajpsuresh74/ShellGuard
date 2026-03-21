@@ -3,8 +3,9 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Paragraph},
 };
 
-use super::struct_def::{Login, InputMode};
+use super::struct_def::{InputMode, Login, ToastLevel};
 use crate::components::logo::logo::LOGO_FRAMES;
+use ratatui::widgets::Clear;
 
 pub fn draw_login_page(f: &mut Frame, app: &Login) {
     let area = centered_rect(60, 25, f.size());
@@ -30,12 +31,16 @@ pub fn draw_login_page(f: &mut Frame, app: &Login) {
 
     let logo = Paragraph::new(logo_text)
         .alignment(Alignment::Center)
-        .style(Style::default().fg(current_color).add_modifier(Modifier::BOLD));
+        .style(
+            Style::default()
+                .fg(current_color)
+                .add_modifier(Modifier::BOLD),
+        );
     f.render_widget(logo, main_layout[0]);
 
     // --- Login Box Section ---
     let login_area = main_layout[2];
-    
+
     let main_block = Block::default()
         .title("Login")
         .borders(Borders::ALL)
@@ -72,12 +77,20 @@ pub fn draw_login_page(f: &mut Frame, app: &Login) {
         ),
     };
 
-    let username = Paragraph::new(app.username.as_str())
-        .block(Block::default().borders(Borders::ALL).title("Username").border_style(user_style));
+    let username = Paragraph::new(app.username.as_str()).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .title("Username")
+            .border_style(user_style),
+    );
 
     let password_masked: String = app.password.chars().map(|_| '*').collect();
-    let password = Paragraph::new(password_masked.as_str())
-        .block(Block::default().borders(Borders::ALL).title("Password").border_style(pass_style));
+    let password = Paragraph::new(password_masked.as_str()).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .title("Password")
+            .border_style(pass_style),
+    );
 
     let button_widget = Paragraph::new(app.login_button.label.as_str())
         .alignment(Alignment::Center)
@@ -91,12 +104,39 @@ pub fn draw_login_page(f: &mut Frame, app: &Login) {
     let button_area = centered_rect_horizontal(app.login_button.size.0, chunks[3]);
 
     let message = Paragraph::new(app.message.as_str())
+        .style(Style::default().fg(Color::LightRed))
         .alignment(Alignment::Center);
 
     f.render_widget(username, chunks[0]);
     f.render_widget(password, chunks[1]);
     f.render_widget(button_widget, button_area);
     f.render_widget(message, chunks[4]);
+
+    // --- Toast Notification ---
+    if let Some(toast) = &app.toast {
+        let max_width = f.size().width.saturating_sub(4);
+        let width = ((toast.message.len() as u16) + 4).min(max_width);
+        let height = 3;
+
+        let toast_area = Rect::new(f.size().width.saturating_sub(width + 2), 1, width, height);
+
+        let color = match toast.level {
+            ToastLevel::Error => Color::Red,
+            ToastLevel::Success => Color::Green,
+            ToastLevel::Info => Color::Blue,
+        };
+
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(color));
+
+        let p = Paragraph::new(toast.message.as_str())
+            .block(block)
+            .alignment(Alignment::Center);
+
+        f.render_widget(Clear, toast_area); // Clear background behind toast
+        f.render_widget(p, toast_area);
+    }
 
     match app.input_mode {
         InputMode::Username => f.set_cursor(

@@ -1,19 +1,21 @@
-use std::io;
-use std::time::{Duration, Instant};
 use crossterm::{
     event::{DisableMouseCapture, EnableMouseCapture},
     execute,
-    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
-use ratatui::{backend::CrosstermBackend, Terminal};
+use ratatui::{Terminal, backend::CrosstermBackend};
+use std::io;
+use std::time::{Duration, Instant};
 
-mod pages;
 mod components;
-mod utils;
 mod configs;
+mod pages;
+mod utils;
 
 use crate::components::buttons::login::login_button;
-use pages::login::{Login, InputMode, LoginAction, draw_login_page, handle_input};
+use pages::login::{
+    InputMode, Login, LoginAction, Toast, ToastLevel, draw_login_page, handle_input,
+};
 use utils::api;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -29,12 +31,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         username: String::new(),
         password: String::new(),
         input_mode: InputMode::Username,
+        toast: None,
         message: String::new(),
         logo_frame: 0,
         login_button: login_button(),
     };
 
     let mut last_tick = Instant::now();
+
     // 3. Main Loop
     loop {
         terminal.draw(|f| draw_login_page(f, &app))?;
@@ -44,20 +48,42 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             last_tick = Instant::now();
         }
 
-        // handle_input returns true if Enter is pressed (exit condition)
+        // Toast expiration
+        if let Some(toast) = &app.toast {
+            if toast.start_time.elapsed() >= toast.duration {
+                app.toast = None;
+            }
+        }
+
+        // Handle input
         match handle_input(&mut app) {
             LoginAction::Exit => break,
+
             LoginAction::Submit => {
                 let config = api::get_config();
+
                 match api::login_user(&config, &app.username, &app.password) {
                     Ok(msg) => {
-                        app.message = msg;
-                        // TODO: Transition to dashboard or next screen here
-                        // app.screen = Screen::Dashboard;
+                        let message = "Welcome back!";
+                        app.toast = Some(Toast::new(&msg.as_str(), ToastLevel::Success));
+                        app.message = message.to_string();
                     }
-                    Err(err) => app.message = err,
+
+                    Err(err) => {
+                        let custom_msg = match err.status {
+                            401 => "Invalid username or password",
+                            404 => "User not found",
+                            500 => "Server error, try again later",
+                            0 => "Network error",
+                            _ => "Something went wrong",
+                        };
+
+                        app.toast = Some(Toast::new(err.message.as_str(), ToastLevel::Error));
+                        app.message = custom_msg.to_string();
+                    }
                 }
             }
+
             LoginAction::None => {}
         }
     }
