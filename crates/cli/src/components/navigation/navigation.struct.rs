@@ -10,6 +10,8 @@ pub enum Page {
     Logs,
     Settings,
     Help,
+    Account,
+    Logout,
 }
 
 pub struct Navigation {
@@ -32,6 +34,8 @@ impl Navigation {
                 Page::Logs,
                 Page::Settings,
                 Page::Help,
+                Page::Account,
+                Page::Logout,
             ],
         }
     }
