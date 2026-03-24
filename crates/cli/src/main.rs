@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 mod components;
 mod configs;
 mod pages;
+#[path = "routes/routes.rs"]
+mod routes;
 mod utils;
 
 use crate::components::buttons::login::login_button;
@@ -77,7 +79,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     LoginAction::Exit => AppAction::Exit,
                     LoginAction::Submit => {
                         let config = api::get_config();
-                        match api::login_user(&config, &app.username, &app.password) {
+                        let route = routes::ApiRoute::Login {
+                            username: app.username.clone(),
+                            password: app.password.clone(),
+                        };
+                        match routes::dispatch(&config, route) {
                             Ok(_) => AppAction::SwitchToDashboard,
                             Err(err) => {
                                 let custom_msg = match err.status {
