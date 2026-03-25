@@ -23,7 +23,8 @@ impl AuthService {
             if req.password == "password" { // TODO: Use Argon2 verify here
                 // 3. Generate Token
                 return Ok(LoginResponse {
-                    token: "fake-jwt-token-123".to_string(),
+                    access_token: "fake-jwt-access-token-123".to_string(),
+                    refresh_token: "fake-jwt-refresh-token-456".to_string(),
                 });
             }
         }

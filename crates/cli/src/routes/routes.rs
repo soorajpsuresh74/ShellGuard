@@ -10,7 +10,7 @@ pub enum ApiRoute {
     Login { username: String, password: String },
 }
 
-pub fn dispatch(config: &Config, route: ApiRoute) -> Result<String, ApiError> {
+pub fn dispatch(config: &Config, route: ApiRoute) -> Result<(String, String), ApiError> {
     match route {
         // --- Public Routes ---
         ApiRoute::Login { username, password } => {

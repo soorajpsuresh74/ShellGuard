@@ -4,7 +4,7 @@ use serde::Deserialize;
 use crate::configs::Config;
 use crate::utils::api::{ApiError, get_api_url};
 
-pub fn login_user(config: &Config, username: &str, password: &str) -> Result<String, ApiError> {
+pub fn login_user(config: &Config, username: &str, password: &str) -> Result<(String, String), ApiError> {
     let url = get_api_url(config);
     let endpoint = format!("{}/login", url);
     let client = Client::new();
@@ -23,18 +23,19 @@ pub fn login_user(config: &Config, username: &str, password: &str) -> Result<Str
 
     #[derive(Deserialize)]
     struct LoginResponse {
-        token: String,
+        access_token: String,
+        refresh_token: String,
     }
 
     if response.status().is_success() {
-        let _body: LoginResponse = response
+        let body: LoginResponse = response
             .json()
             .map_err(|e| ApiError {
                 status: 0,
                 message: format!("Invalid response: {}", e),
             })?;
 
-        Ok("Login successful".to_string())
+        Ok((body.access_token, body.refresh_token))
     } else {
         let status = response.status().as_u16();
         let text = response.text().unwrap_or("Unknown error".to_string());

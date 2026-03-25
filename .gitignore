@@ -7,3 +7,5 @@ crates/cli/target/
 crates/server/target/
 crates/cli/Cargo.lock
 crates/server/Cargo.lock
+crates/cli/app.log
+crates/server/app.log

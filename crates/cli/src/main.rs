@@ -13,20 +13,16 @@ mod pages;
 #[path = "routes/routes.rs"]
 mod routes;
 mod utils;
+mod app;
 
-use crate::components::buttons::login::login_button;
+use crate::app::{App, Screen};
+use crate::utils::api;
 use pages::login::{
-    InputMode, Login, LoginAction, Toast, ToastLevel, draw_login_page, handle_input,
+    LoginAction, Toast, ToastLevel, draw_login_page, handle_input,
 };
 use pages::dashboard::{
-    Dashboard, DashboardAction, draw_dashboard_page, handle_input as handle_dashboard_input,
+    DashboardAction, draw_dashboard_page, handle_input as handle_dashboard_input,
 };
-use utils::api;
-
-enum AppState {
-    Login(Login),
-    Dashboard(Dashboard),
-}
 
 enum AppAction {
     None,
@@ -42,50 +38,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    // 2. Initialize App State (Start with Login)
-    let mut app_state = AppState::Login(Login {
-        username: String::new(),
-        password: String::new(),
-        input_mode: InputMode::Username,
-        toast: None,
-        message: String::new(),
-        logo_frame: 0,
-        login_button: login_button(),
-    });
+    // 2. Initialize App State
+    let mut app = App::new();
+    app.logger.log("App started");
 
     let mut last_tick = Instant::now();
 
     // 3. Main Loop
     loop {
-        let action = match &mut app_state {
-            AppState::Login(app) => {
-                terminal.draw(|f| draw_login_page(f, app))?;
+        let action = match app.screen {
+            Screen::Login => {
+                terminal.draw(|f| draw_login_page(f, &app.login))?;
 
                 // Animation logic
                 if last_tick.elapsed() >= Duration::from_millis(400) {
-                    app.logo_frame = app.logo_frame.wrapping_add(1);
+                    app.login.logo_frame = app.login.logo_frame.wrapping_add(1);
                     last_tick = Instant::now();
                 }
 
                 // Toast expiration
-                if let Some(toast) = &app.toast {
+                if let Some(toast) = &app.login.toast {
                     if toast.start_time.elapsed() >= toast.duration {
-                        app.toast = None;
+                        app.login.toast = None;
                     }
                 }
 
                 // Handle Login Input
-                match handle_input(app) {
+                match handle_input(&mut app.login) {
                     LoginAction::Exit => AppAction::Exit,
                     LoginAction::Submit => {
                         let config = api::get_config();
                         let route = routes::ApiRoute::Login {
-                            username: app.username.clone(),
-                            password: app.password.clone(),
+                            username: app.login.username.clone(),
+                            password: app.login.password.clone(),
                         };
                         match routes::dispatch(&config, route) {
-                            Ok(_) => AppAction::SwitchToDashboard,
+                            Ok((access_token, refresh_token)) => {
+                                app.logger.log(&format!("Login success for user: {}", app.login.username));
+                                app.logger.log(&format!("Received Access Token: {}", access_token));
+                                app.logger.log(&format!("Received Refresh Token: {}", refresh_token));
+                                app.auth.access_token = Some(access_token);
+                                app.auth.refresh_token = Some(refresh_token);
+                                app.screen = Screen::Dashboard;
+                                AppAction::SwitchToDashboard
+                            }
                             Err(err) => {
+                                app.logger.log(&format!("Login fail: {}", err.message));
                                 let custom_msg = match err.status {
                                     401 => "Invalid username or password",
                                     404 => "User not found",
@@ -93,8 +91,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     0 => "Network error",
                                     _ => "Something went wrong",
                                 };
-                                app.toast = Some(Toast::new(err.message.as_str(), ToastLevel::Error));
-                                app.message = custom_msg.to_string();
+                                app.login.toast = Some(Toast::new(err.message.as_str(), ToastLevel::Error));
+                                app.login.message = custom_msg.to_string();
                                 AppAction::None
                             }
                         }
@@ -102,27 +100,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     LoginAction::None => AppAction::None,
                 }
             }
-            AppState::Dashboard(dashboard) => {
-                terminal.draw(|f| draw_dashboard_page(f, dashboard))?;
-                // Handle Dashboard Input
-                match handle_dashboard_input(dashboard) {
-                    DashboardAction::Exit => AppAction::Exit,
+            Screen::Dashboard => {
+                terminal.draw(|f| draw_dashboard_page(f, &app.dashboard))?;
+                match handle_dashboard_input(&mut app.dashboard) {
+                    DashboardAction::Exit => {
+                        app.logger.log("Dashboard exit triggered");
+                        AppAction::Exit
+                    }
                     DashboardAction::None => AppAction::None,
                 }
             }
         };
 
-        // Apply state transition
+        // Apply state transitions
         match action {
             AppAction::Exit => break,
-            AppAction::SwitchToDashboard => {
-                // Initialize dashboard state
-                app_state = AppState::Dashboard(Dashboard::new());
-            }
+            AppAction::SwitchToDashboard => app.screen = Screen::Dashboard,
             AppAction::None => {}
         }
     }
 
+    app.logger.log("App is shutting down");
     // 4. Restore Terminal
     disable_raw_mode()?;
     execute!(
