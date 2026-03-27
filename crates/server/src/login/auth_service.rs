@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use super::user_repository::UserRepository;
-use super::models::{LoginRequest, LoginResponse};
+use super::models::{LoginRequest, LoginResponse, RefreshRequest, RefreshResponse};
 
 #[derive(Clone)]
 pub struct AuthService {
@@ -35,5 +35,17 @@ impl AuthService {
         }
 
         Err("Invalid username or password".to_string())
+    }
+
+    pub async fn refresh(&self, req: RefreshRequest) -> Result<RefreshResponse, String> {
+        // fake refresh validation
+        if req.refresh_token == "fake-jwt-refresh-token-456" {
+            Ok(RefreshResponse {
+                access_token: "fake-jwt-access-token-789".to_string(),
+                refresh_token: "fake-jwt-refresh-token-456".to_string(),
+            })
+        } else {
+            Err("Invalid refresh token".to_string())
+        }
     }
 }

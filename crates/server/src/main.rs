@@ -26,6 +26,7 @@ async fn main() {
     // 4. Build Router
     let app = Router::new()
         .route("/api/login", post(auth_controller::login))
+        .route("/api/refresh", post(auth_controller::refresh))
         .with_state(auth_service);
 
     // 5. Run Server
