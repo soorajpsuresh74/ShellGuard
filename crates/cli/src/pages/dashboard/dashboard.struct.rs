@@ -16,4 +16,5 @@ impl Dashboard {
 pub enum DashboardAction {
     None,
     Exit,
+    Logout,
 }

@@ -26,3 +26,5 @@ pub fn draw_dashboard_page(f: &mut Frame, dashboard: &Dashboard) {
 
     f.render_widget(content, chunks[1]);
 }
+
+// Removed old embedded input handler from dashboard view. Input is handled in dashboard.methods.rs via pages::dashboard::handle_input.

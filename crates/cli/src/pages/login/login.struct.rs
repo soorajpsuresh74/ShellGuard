@@ -36,6 +36,20 @@ pub struct Login {
     pub login_button: Button,
 }
 
+impl Default for Login {
+    fn default() -> Self {
+        Self {
+            username: String::new(),
+            password: String::new(),
+            input_mode: InputMode::Username,
+            toast: None,
+            message: String::new(),
+            logo_frame: 0,
+            login_button: crate::components::buttons::login::login_button(),
+        }
+    }
+}
+
 pub enum InputMode {
     Username,
     Password,

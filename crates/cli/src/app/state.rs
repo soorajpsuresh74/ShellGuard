@@ -28,15 +28,7 @@ impl App {
                 toast: None,
             },
             logger: Logger::new(),
-            login: Login {
-                username: String::new(),
-                password: String::new(),
-                input_mode: crate::pages::login::InputMode::Username,
-                toast: None,
-                message: String::new(),
-                logo_frame: 0,
-                login_button: crate::components::buttons::login::login_button(),
-            },
+            login: Login::default(),
             dashboard: Dashboard::new(),
         }
     }

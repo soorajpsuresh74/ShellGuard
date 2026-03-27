@@ -18,7 +18,7 @@ mod app;
 use crate::app::{App, Screen};
 use crate::utils::api;
 use pages::login::{
-    LoginAction, Toast, ToastLevel, draw_login_page, handle_input,
+    Login, LoginAction, Toast, ToastLevel, draw_login_page, handle_input,
 };
 use pages::dashboard::{
     DashboardAction, draw_dashboard_page, handle_input as handle_dashboard_input,
@@ -106,8 +106,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     DashboardAction::Exit => {
                         app.logger.log("Dashboard exit triggered");
                         AppAction::Exit
-                    }
+                    }   
                     DashboardAction::None => AppAction::None,
+                    DashboardAction::Logout => {
+                        app.logger.log("Logout triggered");
+                        app.auth.logout();
+                        app.login = Login::default();
+                        app.screen = Screen::Login;
+                        AppAction::None
+                    }
                 }
             }
         };
