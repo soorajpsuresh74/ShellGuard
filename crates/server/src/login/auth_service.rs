@@ -1,4 +1,6 @@
 use std::sync::Arc;
+use crate::core::security::generate_valid_token::UserToken;
+
 use super::user_repository::UserRepository;
 use super::models::{LoginRequest, LoginResponse, RefreshRequest, RefreshResponse};
 
@@ -13,7 +15,7 @@ impl AuthService {
             repo: Arc::new(repo),
         }
     }
-
+// TODO: connection between the generate token
     pub async fn login(&self, req: LoginRequest) -> Result<LoginResponse, String> {
         // 1. Validate User
         let user = self.repo.find_by_username(&req.username).await;
@@ -22,9 +24,10 @@ impl AuthService {
         if let Some(_user_found) = user {
             if req.password == "password" { // TODO: Use Argon2 verify here
                 // 3. Generate Token
+                let (user_token, _expiry) = UserToken::generate(_user_found.id.to_string());
                 return Ok(LoginResponse {
-                    access_token: "fake-jwt-access-token-123".to_string(),
-                    refresh_token: "fake-jwt-refresh-token-456".to_string(),
+                    access_token: user_token.generated_tokens.token,
+                    refresh_token: user_token.generated_tokens.refresh_token,
                 });
             }
         }
