@@ -8,14 +8,22 @@ pub async fn init_schema(graph: &Graph) -> Result<(), Box<dyn std::error::Error>
         include_str!("users/user_schema.cypher"),
         include_str!("roles/role_schema.cypher"),
         include_str!("permissions/permission_schema.cypher"),
+        include_str!("tenants/tenant_schema.cypher"),
+        include_str!("clients/clients_schema.cypher"),
     ];
 
     for schema in schemas {
         for statement in schema.split(';') {
             let stmt = statement.trim();
-            if !stmt.is_empty() {
-                graph.run(query(stmt)).await?;
+            if stmt.is_empty() {
+                continue;
             }
+
+            if stmt.starts_with("//") {
+                continue;
+            }
+
+            graph.run(query(stmt)).await?;
         }
     }
 
@@ -51,6 +59,17 @@ async fn seed_initial_data(graph: &Graph) -> Result<(), Box<dyn std::error::Erro
                     updated_at: toString(datetime())
                 })
 
+                CREATE (client:Client {
+                    id: randomUUID(),
+                    name: 'AdministrationClient',
+                    description: 'Top-level administration client',
+                    tenant_id: 'Administration',
+                    version: 1,
+                    created_at: toString(datetime()),
+                    updated_at: toString(datetime())
+                })
+                CREATE (tenant)-[:HAS_CLIENT {created_at: toString(datetime())}]->(client)
+
                 CREATE (r:Role {
                     id: randomUUID(),
                     name: 'Admin',
@@ -60,6 +79,7 @@ async fn seed_initial_data(graph: &Graph) -> Result<(), Box<dyn std::error::Erro
                     updated_at: toString(datetime())
                 })
                 CREATE (tenant)-[:HAS_ROLE {created_at: toString(datetime())}]->(r)
+                CREATE (client)-[:HAS_ROLE {created_at: toString(datetime())}]->(r)
 
                 CREATE (p1:Permission {
                     id: randomUUID(),

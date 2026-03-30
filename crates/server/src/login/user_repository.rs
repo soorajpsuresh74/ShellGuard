@@ -106,4 +106,39 @@ impl UserRepository {
         self.graph.run(q).await.map_err(|e| format!("Failed to invalidate refresh token: {}", e))?;
         Ok(())
     }
+
+    pub async fn user_has_permission(&self, username: &str, permission_name: &str) -> Result<bool, String> {
+        let q = query(
+            "MATCH (u:User {username: $username})-[:HAS_ROLE]->(r:Role)-[:HAS_PERMISSION]->(p:Permission {name: $permission_name}) RETURN count(p) as count"
+        )
+        .param("username", username)
+        .param("permission_name", permission_name);
+
+        let mut result = self.graph.execute(q).await.map_err(|e| format!("Query failed: {}", e))?;
+
+        if let Ok(Some(row)) = result.next().await {
+            let count: i64 = row.get("count").unwrap_or(0);
+            Ok(count > 0)
+        } else {
+            Ok(false)
+        }
+    }
+
+    pub async fn user_in_tenant_has_permission(&self, username: &str, tenant_name: &str, permission_name: &str) -> Result<bool, String> {
+        let q = query(
+            "MATCH (u:User {username: $username})-[:BELONGS_TO]->(t:Tenant {name: $tenant_name})-[:HAS_ROLE]->(r:Role)-[:HAS_PERMISSION]->(p:Permission {name: $permission_name}) RETURN count(p) as count"
+        )
+        .param("username", username)
+        .param("tenant_name", tenant_name)
+        .param("permission_name", permission_name);
+
+        let mut result = self.graph.execute(q).await.map_err(|e| format!("Query failed: {}", e))?;
+
+        if let Ok(Some(row)) = result.next().await {
+            let count: i64 = row.get("count").unwrap_or(0);
+            Ok(count > 0)
+        } else {
+            Ok(false)
+        }
+    }
 }
