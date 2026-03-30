@@ -1,6 +1,6 @@
-use std::sync::Arc;
-use neo4rs::{Graph, query};
 use crate::core::models::users::user::User;
+use neo4rs::{query, Graph, Node};
+use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct UserRepository {
@@ -13,12 +13,27 @@ impl UserRepository {
     }
 
     pub async fn find_by_username(&self, username: &str) -> Option<User> {
+        println!("Searching for username: {}", username);
+
         let q = query("MATCH (u:User {username: $username}) RETURN u").param("username", username);
+
         let mut result = self.graph.execute(q).await.ok()?;
 
         if let Ok(Some(row)) = result.next().await {
-            row.get::<User>("u").ok()
+            let node: Node = row.get("u").ok()?;
+
+            let user = User {
+                id: node.get("id").ok()?,
+                username: node.get("username").ok()?,
+                password_hash: node.get("password_hash").ok()?,
+                email: node.get("email").ok()?,
+                version: node.get::<i64>("version").ok()?.try_into().unwrap(),
+                created_at: node.get("created_at").ok()?,
+                updated_at: node.get("updated_at").ok()?,
+            };
+            Some(user)
         } else {
+            println!("No user found in DB");
             None
         }
     }
