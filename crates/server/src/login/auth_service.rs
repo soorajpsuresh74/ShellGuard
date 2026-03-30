@@ -42,21 +42,23 @@ impl AuthService {
 
         if let Some(user_found) = user {
             // 2. Compute a new hash of the input password (for debug purposes only)
+            println!("Verifying password for user '{}'", user_found.username);
             if verify_password(&req.password, &user_found.password_hash) {
-                // 4. Generate JWT tokens
-                let (user_token, _expiry) = UserToken::generate(user_found.id.to_string());
+                let (user_token, expiry) = UserToken::generate(user_found.id.clone());
+
+                // Save refresh token in graph DB separately as a node and relation
+                let rt_value = user_token.generated_tokens.refresh_token.clone();
+                self.repo
+                    .save_refresh_token(&user_found.id, &rt_value, expiry.refresh_token as i64)
+                    .await
+                    .map_err(|e| format!("Failed to save refresh token: {}", e))?;
 
                 return Ok(LoginResponse {
                     access_token: user_token.generated_tokens.token,
-                    refresh_token: user_token.generated_tokens.refresh_token,
+                    refresh_token: rt_value,
                 });
             } else {
-                println!(
-                    "Password verification failed for user '{}'",
-                    user_found.username
-                );
-                println!("Provided password length: {}", req.password.len());
-                println!("Stored hash length: {}", user_found.password_hash.len());
+                println!("Password verification failed for user '{}'", user_found.username);
             }
         }
 
@@ -72,14 +74,39 @@ impl AuthService {
     }
 
     pub async fn refresh(&self, req: RefreshRequest) -> Result<RefreshResponse, String> {
-        // fake refresh validation
-        if req.refresh_token == "fake-jwt-refresh-token-456" {
-            Ok(RefreshResponse {
-                access_token: "fake-jwt-access-token-789".to_string(),
-                refresh_token: "fake-jwt-refresh-token-456".to_string(),
-            })
-        } else {
-            Err("Invalid refresh token".to_string())
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| format!("SystemTime error: {}", e))?
+            .as_secs();
+
+        let (user, refresh_token) = self
+            .repo
+            .find_refresh_token_owner(&req.refresh_token)
+            .await
+            .ok_or_else(|| "Refresh token not found".to_string())?;
+
+        if refresh_token.expires_at < now {
+            // Token expired, clean up
+            let _ = self.repo.invalidate_refresh_token(&req.refresh_token).await;
+            return Err("Refresh token expired".to_string());
         }
+
+        // Optionally invalidate old refresh token and issue new one
+        self.repo
+            .invalidate_refresh_token(&req.refresh_token)
+            .await
+            .map_err(|e| format!("Failed to invalidate old refresh token: {}", e))?;
+
+        let (new_user_token, new_expiry) = UserToken::generate(user.id.clone());
+
+        self.repo
+            .save_refresh_token(&user.id, &new_user_token.generated_tokens.refresh_token, new_expiry.refresh_token as i64)
+            .await
+            .map_err(|e| format!("Failed to save new refresh token: {}", e))?;
+
+        Ok(RefreshResponse {
+            access_token: new_user_token.generated_tokens.token,
+            refresh_token: new_user_token.generated_tokens.refresh_token,
+        })
     }
 }

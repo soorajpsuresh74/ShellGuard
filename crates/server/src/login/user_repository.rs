@@ -1,4 +1,5 @@
 use crate::core::models::users::user::User;
+use crate::core::models::auth::refresh_token::RefreshToken;
 use neo4rs::{query, Graph, Node};
 use std::sync::Arc;
 
@@ -16,11 +17,12 @@ impl UserRepository {
         println!("Searching for username: {}", username);
 
         let q = query("MATCH (u:User {username: $username}) RETURN u").param("username", username);
-
         let mut result = self.graph.execute(q).await.ok()?;
 
         if let Ok(Some(row)) = result.next().await {
             let node: Node = row.get("u").ok()?;
+
+            println!("Node found: {:?}", node);
 
             let user = User {
                 id: node.get("id").ok()?,
@@ -42,7 +44,7 @@ impl UserRepository {
         let q = query("MATCH (u:User) RETURN count(u) as count");
         let mut result = match self.graph.execute(q).await {
             Ok(res) => res,
-            Err(_) => return -1, // Indicate an error
+            Err(_) => return -1,
         };
 
         if let Ok(Some(row)) = result.next().await {
@@ -50,5 +52,60 @@ impl UserRepository {
         } else {
             0
         }
+    }
+
+    pub async fn save_refresh_token(&self, user_id: &str, token: &str, expires_at: i64) -> Result<(), String> {
+        let q = query(
+            "MATCH (u:User {id: $user_id})\nCREATE (rt:RefreshToken {id: randomUUID(), token: $token, user_id: $user_id, expires_at: $expires_at})\nCREATE (u)-[:HAS_REFRESH_TOKEN]->(rt)"
+        )
+        .param("user_id", user_id)
+        .param("token", token)
+        .param("expires_at", expires_at);
+
+        self.graph.run(q).await.map_err(|e| format!("Failed to save refresh token: {}", e))?;
+        Ok(())
+    }
+
+    pub async fn find_refresh_token_owner(&self, token: &str) -> Option<(User, RefreshToken)> {
+        let q = query(
+            "MATCH (u:User)-[:HAS_REFRESH_TOKEN]->(rt:RefreshToken {token: $token}) RETURN u, rt"
+        )
+        .param("token", token);
+
+        let mut result = self.graph.execute(q).await.ok()?;
+
+        if let Ok(Some(row)) = result.next().await {
+            let user_node: Node = row.get("u").ok()?;
+            let token_node: Node = row.get("rt").ok()?;
+
+            let user = User {
+                id: user_node.get("id").ok()?,
+                username: user_node.get("username").ok()?,
+                password_hash: user_node.get("password_hash").ok()?,
+                email: user_node.get("email").ok()?,
+                version: user_node.get::<i64>("version").ok()?.try_into().unwrap(),
+                created_at: user_node.get("created_at").ok()?,
+                updated_at: user_node.get("updated_at").ok()?,
+            };
+
+            let rt = RefreshToken {
+                id: token_node.get("id").ok()?,
+                token: token_node.get("token").ok()?,
+                user_id: token_node.get("user_id").ok()?,
+                expires_at: token_node.get::<i64>("expires_at").ok()? as u64,
+            };
+
+            return Some((user, rt));
+        }
+
+        None
+    }
+
+    pub async fn invalidate_refresh_token(&self, token: &str) -> Result<(), String> {
+        let q = query("MATCH (:User)-[r:HAS_REFRESH_TOKEN]->(rt:RefreshToken {token: $token}) DETACH DELETE rt")
+            .param("token", token);
+
+        self.graph.run(q).await.map_err(|e| format!("Failed to invalidate refresh token: {}", e))?;
+        Ok(())
     }
 }

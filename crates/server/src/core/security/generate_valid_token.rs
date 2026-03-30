@@ -1,6 +1,6 @@
 pub struct Expiry {
-    token: u64,
-    refresh_token: u64,
+    pub token: u64,
+    pub refresh_token: u64,
 }
 
 pub struct GenerateValidToken {
