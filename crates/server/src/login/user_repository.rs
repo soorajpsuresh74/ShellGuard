@@ -22,8 +22,6 @@ impl UserRepository {
         if let Ok(Some(row)) = result.next().await {
             let node: Node = row.get("u").ok()?;
 
-            println!("Node found: {:?}", node);
-
             let user = User {
                 id: node.get("id").ok()?,
                 username: node.get("username").ok()?,

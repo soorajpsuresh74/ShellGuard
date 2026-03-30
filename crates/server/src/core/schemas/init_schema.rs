@@ -42,21 +42,10 @@ async fn seed_initial_data(graph: &Graph) -> Result<(), Box<dyn std::error::Erro
 
             let seed_query = query(
                 "
-                CREATE (admin:User {
+                CREATE (tenant:Tenant {
                     id: randomUUID(),
-                    username: 'admin',
-                    password_hash: $admin_hash,
-                    email: 'admin@shellguard.io',
-                    version: 1,
-                    created_at: toString(datetime()),
-                    updated_at: toString(datetime())
-                })
-                
-                CREATE (test:User {
-                    id: randomUUID(),
-                    username: 'a',
-                    password_hash: $test_hash,
-                    email: 'a@test.com',
+                    name: 'Administration',
+                    description: 'Administration tenant for core users',
                     version: 1,
                     created_at: toString(datetime()),
                     updated_at: toString(datetime())
@@ -70,9 +59,60 @@ async fn seed_initial_data(graph: &Graph) -> Result<(), Box<dyn std::error::Erro
                     created_at: toString(datetime()),
                     updated_at: toString(datetime())
                 })
+                CREATE (tenant)-[:HAS_ROLE {created_at: toString(datetime())}]->(r)
 
+                CREATE (p1:Permission {
+                    id: randomUUID(),
+                    name: 'DoAll',
+                    description: 'Full access to administration operations',
+                    version: 1,
+                    created_at: toString(datetime()),
+                    updated_at: toString(datetime())
+                })
+                CREATE (p2:Permission {
+                    id: randomUUID(),
+                    name: 'ManageUsers',
+                    description: 'Can manage user accounts',
+                    version: 1,
+                    created_at: toString(datetime()),
+                    updated_at: toString(datetime())
+                })
+                CREATE (p3:Permission {
+                    id: randomUUID(),
+                    name: 'ManagePolicies',
+                    description: 'Can manage role policies and permissions',
+                    version: 1,
+                    created_at: toString(datetime()),
+                    updated_at: toString(datetime())
+                })
+                CREATE (r)-[:HAS_PERMISSION {created_at: toString(datetime())}]->(p1)
+                CREATE (r)-[:HAS_PERMISSION {created_at: toString(datetime())}]->(p2)
+                CREATE (r)-[:HAS_PERMISSION {created_at: toString(datetime())}]->(p3)
+
+                CREATE (admin:User {
+                    id: randomUUID(),
+                    username: 'admin',
+                    password_hash: $admin_hash,
+                    email: 'admin@shellguard.io',
+                    version: 1,
+                    created_at: toString(datetime()),
+                    updated_at: toString(datetime())
+                })
+                CREATE (admin)-[:BELONGS_TO]->(tenant)
                 CREATE (admin)-[:HAS_ROLE {created_at: toString(datetime())}]->(r)
-            ",
+
+                CREATE (test:User {
+                    id: randomUUID(),
+                    username: 'a',
+                    password_hash: $test_hash,
+                    email: 'a@test.com',
+                    version: 1,
+                    created_at: toString(datetime()),
+                    updated_at: toString(datetime())
+                })
+                CREATE (test)-[:BELONGS_TO]->(tenant)
+                CREATE (test)-[:HAS_ROLE {created_at: toString(datetime())}]->(r)
+            "
             )
             .param("admin_hash", admin_hash)
             .param("test_hash", test_hash);
