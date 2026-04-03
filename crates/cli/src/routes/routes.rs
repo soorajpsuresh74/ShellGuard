@@ -1,5 +1,6 @@
 use crate::configs::Config;
 use crate::utils::api::ApiError;
+use crate::routes::public::LoginResponse;
 
 #[path = "routes/private/mod.rs"]
 pub mod private;
@@ -11,16 +12,21 @@ pub enum ApiRoute {
     Refresh { refresh_token: String },
 }
 
-pub fn dispatch(config: &Config, route: ApiRoute) -> Result<(String, String), ApiError> {
+pub enum ApiResponse {
+    Login(LoginResponse),
+    Refresh { access_token: String, refresh_token: String },
+}
+
+pub fn dispatch(config: &Config, route: ApiRoute) -> Result<ApiResponse, ApiError> {
     match route {
         // --- Public Routes ---
         ApiRoute::Login { username, password } => {
             public::login::login_user(config, &username, &password)
+                .map(ApiResponse::Login)
         }
         ApiRoute::Refresh { refresh_token } => {
             public::refresh::refresh_token(config, &refresh_token)
+                .map(|(access_token, refresh_token)| ApiResponse::Refresh { access_token, refresh_token })
         }
-
-        // --- Private Routes (Future) ---
     }
 }

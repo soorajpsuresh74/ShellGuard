@@ -19,6 +19,7 @@ impl App {
             auth: AuthState {
                 access_token: None,
                 refresh_token: None,
+                user: None,
             },
             ui: UiState {
                 input: String::new(),

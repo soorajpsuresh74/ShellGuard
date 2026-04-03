@@ -27,7 +27,9 @@ async fn main() {
     let app = Router::new()
         .route("/api/login", post(auth_controller::login))
         .route("/api/refresh", post(auth_controller::refresh))
+        .route("/api/logout", post(auth_controller::logout)) 
         .with_state(auth_service);
+    
 
     // 5. Run Server
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();

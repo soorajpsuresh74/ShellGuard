@@ -56,6 +56,10 @@ impl AuthService {
                 return Ok(LoginResponse {
                     access_token: user_token.generated_tokens.token,
                     refresh_token: rt_value,
+                    user: super::models::UserDto {
+                        id: user_found.id,
+                        username: user_found.username,
+                    },
                 });
             } else {
                 println!("Password verification failed for user '{}'", user_found.username);
@@ -108,5 +112,11 @@ impl AuthService {
             access_token: new_user_token.generated_tokens.token,
             refresh_token: new_user_token.generated_tokens.refresh_token,
         })
+    }
+    pub async fn logout(&self, req: RefreshRequest) -> Result<(), String> {
+        self.repo
+            .invalidate_refresh_token(&req.refresh_token)
+            .await
+            .map_err(|e| format!("Failed to invalidate refresh token: {}", e))
     }
 }

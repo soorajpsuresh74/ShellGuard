@@ -73,10 +73,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             password: app.login.password.clone(),
                         };
                         match routes::dispatch(&config, route) {
-                            Ok((access_token, refresh_token)) => {
+                            Ok(routes::ApiResponse::Login(login_response)) => {
                                 app.logger.log(&format!("Login success for user: {}", app.login.username));
-                                app.logger.log(&format!("Received Access Token: {}", access_token));
-                                app.logger.log(&format!("Received Refresh Token: {}", refresh_token));
+                                app.logger.log(&format!("Received Access Token: {}", login_response.access_token));
+                                app.logger.log(&format!("Received Refresh Token: {}", login_response.refresh_token));
+                                app.auth.access_token = Some(login_response.access_token.clone());
+                                app.auth.refresh_token = Some(login_response.refresh_token.clone());
+                                app.auth.user = Some(login_response.user);
+                                app.screen = Screen::Dashboard;
+                                AppAction::SwitchToDashboard
+                            }
+                            Ok(routes::ApiResponse::Refresh { access_token, refresh_token }) => {
+                                // This path should not happen during login flow, but handle gracefully.
+                                app.logger.log("Received refresh response on login flow");
                                 app.auth.access_token = Some(access_token);
                                 app.auth.refresh_token = Some(refresh_token);
                                 app.screen = Screen::Dashboard;
