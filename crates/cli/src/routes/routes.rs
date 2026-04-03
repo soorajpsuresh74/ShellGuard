@@ -10,11 +10,13 @@ pub mod public;
 pub enum ApiRoute {
     Login { username: String, password: String },
     Refresh { refresh_token: String },
+    Logout { refresh_token: String },
 }
 
 pub enum ApiResponse {
     Login(LoginResponse),
     Refresh { access_token: String, refresh_token: String },
+    Logout,
 }
 
 pub fn dispatch(config: &Config, route: ApiRoute) -> Result<ApiResponse, ApiError> {
@@ -27,6 +29,10 @@ pub fn dispatch(config: &Config, route: ApiRoute) -> Result<ApiResponse, ApiErro
         ApiRoute::Refresh { refresh_token } => {
             public::refresh::refresh_token(config, &refresh_token)
                 .map(|(access_token, refresh_token)| ApiResponse::Refresh { access_token, refresh_token })
+        }
+        ApiRoute::Logout { refresh_token } => {
+            public::logout::logout_user(config, &refresh_token)
+                .map(|_| ApiResponse::Logout)
         }
     }
 }

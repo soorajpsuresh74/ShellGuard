@@ -42,6 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut app = App::new();
     app.logger.log("App started");
 
+    let config = api::get_config();
     let mut last_tick = Instant::now();
 
     // 3. Main Loop
@@ -91,6 +92,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 app.screen = Screen::Dashboard;
                                 AppAction::SwitchToDashboard
                             }
+                            Ok(routes::ApiResponse::Logout) => {
+                                app.logger.log("Unexpected logout response during login flow");
+                                AppAction::None
+                            }
                             Err(err) => {
                                 app.logger.log(&format!("Login fail: {}", err.message));
                                 let custom_msg = match err.status {
@@ -115,9 +120,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     DashboardAction::Exit => {
                         app.logger.log("Dashboard exit triggered");
                         AppAction::Exit
-                    }   
+                    }
                     DashboardAction::None => AppAction::None,
                     DashboardAction::Logout => {
+                        if let Some(refresh_token) = app.auth.refresh_token.clone() {
+                            let route = routes::ApiRoute::Logout { refresh_token };
+                            match routes::dispatch(&config, route) {
+                                Ok(routes::ApiResponse::Logout) => {
+                                    app.logger.log("Logout API call successful");
+                                }
+                                Ok(_) => {
+                                    app.logger.log("Logout API call returned unexpected response");
+                                }
+                                Err(err) => { app.logger.log(&format!("Logout API call failed: {}", err.message)); }
+                            }
+                        } else {
+                            app.logger.log("No refresh token available for logout API call");
+                        }
+
                         app.logger.log("Logout triggered");
                         app.auth.logout();
                         app.login = Login::default();
