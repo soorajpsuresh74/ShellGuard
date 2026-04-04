@@ -39,17 +39,23 @@ impl AuthService {
     pub async fn login(&self, req: LoginRequest) -> Result<LoginResponse, String> {
         // 1. Fetch the user by username
         let user = self.repo.find_by_username(&req.username).await;
+        
+        // TODO: Add the userInfo lik tenant name for better JWT
 
         if let Some(user_found) = user {
             // 2. Compute a new hash of the input password (for debug purposes only)
-            println!("Verifying password for user '{}'", user_found.username);
+            println!("Verifying password for user '{}'", &user_found.username);
             if verify_password(&req.password, &user_found.password_hash) {
-                let (user_token, expiry) = UserToken::generate(user_found.id.clone());
+                // clone fields we still need after moving `user_found`
+                let user_id = user_found.id.clone();
+                let username = user_found.username.clone();
+
+                let (user_token, expiry) = UserToken::generate(user_found)?;
 
                 // Save refresh token in graph DB separately as a node and relation
                 let rt_value = user_token.generated_tokens.refresh_token.clone();
                 self.repo
-                    .save_refresh_token(&user_found.id, &rt_value, expiry.refresh_token as i64)
+                    .save_refresh_token(&user_id, &rt_value, expiry.refresh_token as i64)
                     .await
                     .map_err(|e| format!("Failed to save refresh token: {}", e))?;
 
@@ -57,12 +63,12 @@ impl AuthService {
                     access_token: user_token.generated_tokens.token,
                     refresh_token: rt_value,
                     user: super::models::UserDto {
-                        id: user_found.id,
-                        username: user_found.username,
+                        id: user_id,
+                        username,
                     },
                 });
             } else {
-                println!("Password verification failed for user '{}'", user_found.username);
+                println!("Password verification failed for user '{}'", &user_found.username);
             }
         }
 

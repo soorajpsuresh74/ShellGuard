@@ -13,10 +13,18 @@ impl UserRepository {
         Self { graph }
     }
 
+    // TODO: Add the user tenant info permissions like tenant name for better JWT
+
     pub async fn find_by_username(&self, username: &str) -> Option<User> {
         println!("Searching for username: {}", username);
 
-        let q = query("MATCH (u:User {username: $username}) RETURN u").param("username", username);
+        let q = query(
+            "MATCH (u:User {username: $username})\n\
+            OPTIONAL MATCH (u)-[:HAS_ROLE]->(r:Role)\n\
+            OPTIONAL MATCH (u)-[:BELONGS_TO]->(t:Tenant)\n\
+            RETURN u, r.id AS role_id, t.id AS tenant_id"
+        )
+        .param("username", username);
         let mut result = self.graph.execute(q).await.ok()?;
 
         if let Ok(Some(row)) = result.next().await {
@@ -30,6 +38,8 @@ impl UserRepository {
                 version: node.get::<i64>("version").ok()?.try_into().unwrap(),
                 created_at: node.get("created_at").ok()?,
                 updated_at: node.get("updated_at").ok()?,
+                role_id: row.get::<Option<i64>>("role_id").ok()?.map(|id| id.try_into().unwrap()),
+                tenant_id: row.get::<Option<String>>("tenant_id").ok()?,
             };
             Some(user)
         } else {
@@ -66,7 +76,10 @@ impl UserRepository {
 
     pub async fn find_refresh_token_owner(&self, token: &str) -> Option<(User, RefreshToken)> {
         let q = query(
-            "MATCH (u:User)-[:HAS_REFRESH_TOKEN]->(rt:RefreshToken {token: $token}) RETURN u, rt"
+            "MATCH (u:User)-[:HAS_REFRESH_TOKEN]->(rt:RefreshToken {token: $token})\n\
+            OPTIONAL MATCH (u)-[:HAS_ROLE]->(r:Role)\n\
+            OPTIONAL MATCH (u)-[:BELONGS_TO]->(t:Tenant)\n\
+            RETURN u, rt, r.id AS role_id, t.id AS tenant_id"
         )
         .param("token", token);
 
@@ -84,6 +97,8 @@ impl UserRepository {
                 version: user_node.get::<i64>("version").ok()?.try_into().unwrap(),
                 created_at: user_node.get("created_at").ok()?,
                 updated_at: user_node.get("updated_at").ok()?,
+                role_id: row.get::<Option<i64>>("role_id").ok()?.map(|id| id.try_into().unwrap()),
+                tenant_id: row.get::<Option<String>>("tenant_id").ok()?,
             };
 
             let rt = RefreshToken {
