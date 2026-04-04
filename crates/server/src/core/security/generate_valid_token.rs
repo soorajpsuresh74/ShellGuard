@@ -4,7 +4,7 @@ use crate::core::models::users::user::User;
 pub struct Claims {
     pub sub: String,          
     pub tenant_id: String,
-    pub role_id: Option<u64>,
+    pub role_id: Option<String>,
     pub exp: u64,
 }
 

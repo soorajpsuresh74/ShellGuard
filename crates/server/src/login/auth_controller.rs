@@ -11,7 +11,10 @@ pub async fn login(
 
     match service.login(payload).await {
         Ok(response) => Ok(Json(response)),
-        Err(err) => Err((StatusCode::UNAUTHORIZED, Json(json!({ "error": err })))),
+        Err(err) => {
+            println!("Login failed: {}", err);
+            Err((StatusCode::UNAUTHORIZED, Json(json!({ "error": err }))))
+        }
     }
 }
 

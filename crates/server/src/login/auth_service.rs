@@ -50,7 +50,13 @@ impl AuthService {
                 let user_id = user_found.id.clone();
                 let username = user_found.username.clone();
 
-                let (user_token, expiry) = UserToken::generate(user_found)?;
+                let (user_token, expiry) = match UserToken::generate(user_found) {
+                    Ok(result) => result,
+                    Err(err) => {
+                        println!("Token generation failed for user '{}': {}", username, err);
+                        return Err(err);
+                    }
+                };
 
                 // Save refresh token in graph DB separately as a node and relation
                 let rt_value = user_token.generated_tokens.refresh_token.clone();
@@ -107,10 +113,11 @@ impl AuthService {
             .await
             .map_err(|e| format!("Failed to invalidate old refresh token: {}", e))?;
 
-        let (new_user_token, new_expiry) = UserToken::generate(user.id.clone());
+        let user_id = user.id.clone();
+        let (new_user_token, new_expiry) = UserToken::generate(user)?;
 
         self.repo
-            .save_refresh_token(&user.id, &new_user_token.generated_tokens.refresh_token, new_expiry.refresh_token as i64)
+            .save_refresh_token(&user_id, &new_user_token.generated_tokens.refresh_token, new_expiry.refresh_token as i64)
             .await
             .map_err(|e| format!("Failed to save new refresh token: {}", e))?;
 

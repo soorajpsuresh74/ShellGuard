@@ -7,7 +7,7 @@ edition = "2021"
 argon2 = "0.5.3"
 axum = "0.7"
 devserver = "0.4.2"
-jsonwebtoken = "10.3.0"
+jsonwebtoken = { version = "10.3.0", features = ["rust_crypto"] }
 neo4rs = "0.8.0"
 rand = "0.8"
 serde = { version = "1.0", features = ["derive"] }

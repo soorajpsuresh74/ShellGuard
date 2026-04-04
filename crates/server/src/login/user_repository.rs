@@ -38,7 +38,7 @@ impl UserRepository {
                 version: node.get::<i64>("version").ok()?.try_into().unwrap(),
                 created_at: node.get("created_at").ok()?,
                 updated_at: node.get("updated_at").ok()?,
-                role_id: row.get::<Option<i64>>("role_id").ok()?.map(|id| id.try_into().unwrap()),
+                role_id: row.get::<Option<String>>("role_id").ok()?,
                 tenant_id: row.get::<Option<String>>("tenant_id").ok()?,
             };
             Some(user)
@@ -97,7 +97,7 @@ impl UserRepository {
                 version: user_node.get::<i64>("version").ok()?.try_into().unwrap(),
                 created_at: user_node.get("created_at").ok()?,
                 updated_at: user_node.get("updated_at").ok()?,
-                role_id: row.get::<Option<i64>>("role_id").ok()?.map(|id| id.try_into().unwrap()),
+                role_id: row.get::<Option<String>>("role_id").ok()?,
                 tenant_id: row.get::<Option<String>>("tenant_id").ok()?,
             };
 

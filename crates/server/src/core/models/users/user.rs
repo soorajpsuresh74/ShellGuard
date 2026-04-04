@@ -9,6 +9,6 @@ pub struct User{
     pub version: u64,
     pub created_at: String,
     pub updated_at: String,
-    pub role_id: Option<u64>,
+    pub role_id: Option<String>,
     pub tenant_id: Option<String>,
 }
