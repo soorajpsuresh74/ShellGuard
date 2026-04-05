@@ -1,6 +1,6 @@
 use crate::configs::Config;
 use crate::utils::api::ApiError;
-use crate::routes::public::LoginResponse;
+use common::models::LoginResponse;
 
 #[path = "routes/private/mod.rs"]
 pub mod private;

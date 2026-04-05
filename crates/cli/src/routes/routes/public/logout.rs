@@ -1,12 +1,8 @@
 use reqwest::blocking::Client;
-use serde::Deserialize;
+use common::models::RefreshRequest;
 
 use crate::configs::Config;
 use crate::utils::api::{ApiError, get_api_url};
-
-struct User{
-    
-}
 
 
 pub fn logout_user(config: &Config, refresh_token: &str) -> Result<(), ApiError> {
@@ -15,7 +11,7 @@ pub fn logout_user(config: &Config, refresh_token: &str) -> Result<(), ApiError>
 
     let response = client
         .post(&url)
-        .json(&serde_json::json!({ "refresh_token": refresh_token }))
+        .json(&RefreshRequest { refresh_token: refresh_token.to_string() })
         .send()
         .map_err(|e| ApiError { status: 0, message: format!("Failed to send logout request: {}", e) })?;
 

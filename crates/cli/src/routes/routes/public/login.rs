@@ -1,20 +1,8 @@
 use reqwest::blocking::Client;
-use serde::Deserialize;
+use common::models::{LoginRequest, LoginResponse};
 
 use crate::configs::Config;
 use crate::utils::api::{ApiError, get_api_url};
-
-#[derive(Deserialize)]
-pub struct UserDto {
-    pub id: String,
-    pub username: String,
-}
-#[derive(Deserialize)]
-pub struct LoginResponse {
-    pub access_token: String,
-    pub refresh_token: String,
-    pub user: UserDto,
-}
 
 pub fn login_user(
     config: &Config,
@@ -25,12 +13,14 @@ pub fn login_user(
     let endpoint = format!("{}/login", url);
     let client = Client::new();
 
+    let payload = LoginRequest {
+        username: username.to_string(),
+        password: password.to_string(),
+    };
+
     let response = client
         .post(&endpoint)
-        .json(&serde_json::json!({
-            "username": username,
-            "password": password
-        }))
+        .json(&payload)
         .send()
         .map_err(|e| ApiError {
             status: 0,
@@ -46,7 +36,7 @@ pub fn login_user(
         Ok(body)
     } else {
         let status = response.status().as_u16();
-        let text = response.text().unwrap_or("Unknown error".to_string());
+        let text = response.text().unwrap_or_else(|_| "Unknown error".to_string());
 
         Err(ApiError {
             status,
