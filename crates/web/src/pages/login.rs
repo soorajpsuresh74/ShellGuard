@@ -1,11 +1,4 @@
 use leptos::*;
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-pub struct LoginForm {
-    pub username: String,
-    pub password: String,
-}
 
 #[component]
 pub fn LoginPage(cx: Scope, error: Option<String>) -> impl IntoView {

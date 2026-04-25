@@ -20,6 +20,8 @@ impl App {
                 access_token: None,
                 refresh_token: None,
                 user: None,
+                expires_in: None,
+                tenant: None,
             },
             ui: UiState {
                 input: String::new(),

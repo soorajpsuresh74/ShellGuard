@@ -72,6 +72,8 @@ impl AuthService {
                         id: user_id,
                         username,
                     },
+                    expires_in: expiry.token as u64,
+                    tenant: "default".to_string(), // TODO: support multiple realms/tenants
                 });
             } else {
                 println!("Password verification failed for user '{}'", &user_found.username);
@@ -124,6 +126,7 @@ impl AuthService {
         Ok(RefreshResponse {
             access_token: new_user_token.generated_tokens.token,
             refresh_token: new_user_token.generated_tokens.refresh_token,
+            expires_in: new_expiry.token as u64,
         })
     }
     pub async fn logout(&self, req: RefreshRequest) -> Result<(), String> {

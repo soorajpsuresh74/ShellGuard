@@ -16,6 +16,8 @@ pub struct LoginResponse {
     pub access_token: String,
     pub refresh_token: String,
     pub user: UserDto,
+    pub expires_in: u64,
+    pub tenant: String,
 }
 
 #[derive(Deserialize)]
@@ -27,4 +29,5 @@ pub struct RefreshRequest {
 pub struct RefreshResponse {
     pub access_token: String,
     pub refresh_token: String,
+    pub expires_in: u64,
 }

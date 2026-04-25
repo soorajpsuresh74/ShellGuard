@@ -4,7 +4,7 @@ use crate::pages::{DashboardPage, LoginPage};
 
 
 #[component]
-pub fn App(cx: Scope, user: Option<UserDto>, message: Option<String>) -> impl IntoView {
+pub fn App(cx: Scope, user: Option<UserDto>, tenant: Option<String>, expires_at: Option<u64>, message: Option<String>) -> impl IntoView {
     let css = r#"
         body { font-family: Arial, sans-serif; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #111; color: #eee; }
         .login-card, .dashboard-card { width: 360px; padding: 24px; border-radius: 12px; background: rgba(20, 20, 30, 0.95); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
@@ -22,7 +22,7 @@ pub fn App(cx: Scope, user: Option<UserDto>, message: Option<String>) -> impl In
             </head>
             <body>
                 {move || if user.is_some() {
-                    view! { cx, <DashboardPage user=user.clone() message=message.clone() /> }
+                    view! { cx, <DashboardPage user=user.clone() tenant=tenant.clone() expires_at=expires_at message=message.clone() /> }
                 } else {
                     view! { cx, <LoginPage error=message.clone() /> }
                 }}

@@ -5,6 +5,8 @@ pub struct AuthState {
     pub access_token: Option<String>,
     pub refresh_token: Option<String>,
     pub user: Option<UserDto>,
+    pub expires_in: Option<u64>,
+    pub tenant: Option<String>,
 }
 
 impl Default for AuthState {
@@ -13,6 +15,8 @@ impl Default for AuthState {
             access_token: None,
             refresh_token: None,
             user: None,
+            expires_in: None,
+            tenant: None,
         }
     }
 }
@@ -26,5 +30,6 @@ impl AuthState {
         self.access_token = None;
         self.refresh_token = None;
         self.user = None;
+        self.tenant = None;
     }
 }

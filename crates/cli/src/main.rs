@@ -24,6 +24,8 @@ use pages::dashboard::{
     DashboardAction, draw_dashboard_page, handle_input as handle_dashboard_input,
 };
 
+use crate::utils::expiry::calculate_expiry;
+
 enum AppAction {
     None,
     Exit,
@@ -78,9 +80,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 app.logger.log(&format!("Login success for user: {}", app.login.username));
                                 app.logger.log(&format!("Received Access Token: {}", login_response.access_token));
                                 app.logger.log(&format!("Received Refresh Token: {}", login_response.refresh_token));
+                                let expires_in = calculate_expiry(&login_response);
                                 app.auth.access_token = Some(login_response.access_token.clone());
                                 app.auth.refresh_token = Some(login_response.refresh_token.clone());
                                 app.auth.user = Some(login_response.user);
+                                app.auth.tenant = Some(login_response.tenant.clone());
+                                app.auth.expires_in = Some(expires_in);
+                                app.dashboard.tenant = Some(login_response.tenant);
                                 app.screen = Screen::Dashboard;
                                 AppAction::SwitchToDashboard
                             }
@@ -140,6 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
                         app.logger.log("Logout triggered");
                         app.auth.logout();
+                        app.dashboard.tenant = None;
                         app.login = Login::default();
                         app.screen = Screen::Login;
                         AppAction::None
