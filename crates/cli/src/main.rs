@@ -24,6 +24,8 @@ use pages::dashboard::{
     DashboardAction, draw_dashboard_page, handle_input as handle_dashboard_input,
 };
 
+use crate::utils::expiry::calculate_expiry;
+
 enum AppAction {
     None,
     Exit,
@@ -42,6 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut app = App::new();
     app.logger.log("App started");
 
+    let config = api::get_config();
     let mut last_tick = Instant::now();
 
     // 3. Main Loop
@@ -73,14 +76,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             password: app.login.password.clone(),
                         };
                         match routes::dispatch(&config, route) {
-                            Ok((access_token, refresh_token)) => {
+                            Ok(routes::ApiResponse::Login(login_response)) => {
                                 app.logger.log(&format!("Login success for user: {}", app.login.username));
-                                app.logger.log(&format!("Received Access Token: {}", access_token));
-                                app.logger.log(&format!("Received Refresh Token: {}", refresh_token));
+                                app.logger.log(&format!("Received Access Token: {}", login_response.access_token));
+                                app.logger.log(&format!("Received Refresh Token: {}", login_response.refresh_token));
+                                let expires_in = calculate_expiry(&login_response);
+                                app.auth.access_token = Some(login_response.access_token.clone());
+                                app.auth.refresh_token = Some(login_response.refresh_token.clone());
+                                app.auth.user = Some(login_response.user);
+                                app.auth.tenant = Some(login_response.tenant.clone());
+                                app.auth.expires_in = Some(expires_in);
+                                app.dashboard.tenant = Some(login_response.tenant);
+                                app.screen = Screen::Dashboard;
+                                AppAction::SwitchToDashboard
+                            }
+                            Ok(routes::ApiResponse::Refresh { access_token, refresh_token }) => {
+                                // This path should not happen during login flow, but handle gracefully.
+                                app.logger.log("Received refresh response on login flow");
                                 app.auth.access_token = Some(access_token);
                                 app.auth.refresh_token = Some(refresh_token);
                                 app.screen = Screen::Dashboard;
                                 AppAction::SwitchToDashboard
+                            }
+                            Ok(routes::ApiResponse::Logout) => {
+                                app.logger.log("Unexpected logout response during login flow");
+                                AppAction::None
                             }
                             Err(err) => {
                                 app.logger.log(&format!("Login fail: {}", err.message));
@@ -106,11 +126,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     DashboardAction::Exit => {
                         app.logger.log("Dashboard exit triggered");
                         AppAction::Exit
-                    }   
+                    }
                     DashboardAction::None => AppAction::None,
                     DashboardAction::Logout => {
+                        if let Some(refresh_token) = app.auth.refresh_token.clone() {
+                            let route = routes::ApiRoute::Logout { refresh_token };
+                            match routes::dispatch(&config, route) {
+                                Ok(routes::ApiResponse::Logout) => {
+                                    app.logger.log("Logout API call successful");
+                                }
+                                Ok(_) => {
+                                    app.logger.log("Logout API call returned unexpected response");
+                                }
+                                Err(err) => { app.logger.log(&format!("Logout API call failed: {}", err.message)); }
+                            }
+                        } else {
+                            app.logger.log("No refresh token available for logout API call");
+                        }
+
                         app.logger.log("Logout triggered");
                         app.auth.logout();
+                        app.dashboard.tenant = None;
                         app.login = Login::default();
                         app.screen = Screen::Login;
                         AppAction::None

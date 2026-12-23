@@ -5,7 +5,7 @@
             "type": "lldb",
             "request": "launch",
             "name": "Debug ShellGuard",
-            "program": "${workspaceFolder}/target/debug/shellguard",
+            "program": "${workspaceFolder}/target/debug/shellguard-server",
             "args": [],
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal"

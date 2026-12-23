@@ -30,10 +30,15 @@ pub fn refresh_token(config: &Config, app: &mut App) -> Result<(), ApiError> {
         None => return Err(ApiError { status: 0, message: "No refresh token available".to_string() }),
     };
 
-    let (access_token, new_refresh_token) = crate::routes::dispatch(config, crate::routes::ApiRoute::Refresh { refresh_token })
+    let response = crate::routes::dispatch(config, crate::routes::ApiRoute::Refresh { refresh_token })
         .map_err(|e| ApiError { status: e.status, message: e.message.clone() })?;
 
-    app.auth.access_token = Some(access_token);
-    app.auth.refresh_token = Some(new_refresh_token);
-    Ok(())
+    match response {
+        crate::routes::ApiResponse::Refresh { access_token, refresh_token } => {
+            app.auth.access_token = Some(access_token);
+            app.auth.refresh_token = Some(refresh_token);
+            Ok(())
+        }
+        _ => Err(ApiError { status: 0, message: "Unexpected response type for refresh".to_string() }),
+    }
 }

@@ -13,7 +13,7 @@ platforms like Keycloak.
 ### User Authentication & Management
 
 -   Register, login, and manage users securely\
--   Password hashing (Argon2), account lockout, and TOTP-based MFA
+-   Password hashing (Argon2); account lockout and TOTP-based MFA are planned
 
 ### Role-Based Access Control (RBAC)
 
@@ -63,14 +63,9 @@ platforms like Keycloak.
                   │
                   ▼
     ┌─────────────────────────┐
-    │       Database          │
-    │  PostgreSQL / MySQL     │
-    └─────────────────────────┘
-                  │
-                  ▼
-    ┌─────────────────────────┐
-    │        Cache            │
-    │        Redis            │
+    │       Storage           │
+    │  SQLite (embedded, now) │
+    │  PostgreSQL (planned)   │
     └─────────────────────────┘
 
 ------------------------------------------------------------------------
@@ -98,35 +93,53 @@ cargo build
 
 ## Running the Application
 
-### Run the IAM Backend Server
+No external database is needed: ShellGuard stores everything in an embedded
+SQLite file under `./data`.
 
-(uses `src/main.rs`)
-
-``` bash
-cargo run
-```
-
-### Run the Admin Console (TUI)
-
-(uses `src/bin/iamctl.rs`)
+### Docker
 
 ``` bash
-cargo run --bin iamctl
+docker compose -f deploy/docker-compose.yml up --build
+docker compose -f deploy/docker-compose.yml logs shellguard   # first run prints the generated admin password once
 ```
+
+### From source
+
+``` bash
+SHELLGUARD_ADMIN_PASSWORD=choose-a-password cargo run -p shellguard-server
+cargo run -p cli                 # admin console (TUI)
+./scripts/dev.sh                 # dev helper: server + TUI together
+```
+
+### Configuration (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SHELLGUARD_BIND` | `0.0.0.0:8080` | listen address |
+| `SHELLGUARD_DATA_DIR` | `./data` | database and key files |
+| `SHELLGUARD_JWT_SECRET` | generated + persisted | signing secret (min 32 chars) |
+| `SHELLGUARD_ADMIN_PASSWORD` | generated, logged once | initial admin password (first run only) |
+| `SHELLGUARD_ISSUER` | `http://localhost:8080` | token `iss` claim |
+| `SHELLGUARD_ACCESS_TTL_SECS` | `900` | access token lifetime |
+| `SHELLGUARD_REFRESH_TTL_SECS` | `604800` | refresh token lifetime |
+| `SHELLGUARD_HASH_CONCURRENCY` | `min(cores, 4)` | max simultaneous password hashes (~19 MiB each); this bounds hashing memory |
+| `SHELLGUARD_HASH_QUEUE_MS` | `2000` | how long a login waits for a hashing slot before getting `503` + `Retry-After` |
 
 ------------------------------------------------------------------------
 
-## Usage
+## Project Status
 
-``` bash
-# Launch CLI admin console
-cargo run --bin iamctl
+ShellGuard is **early-stage (pre-alpha)**. Not yet suitable for production.
 
-# Example commands (once API is connected)
-iamctl login
-iamctl users list
-iamctl roles create
-```
+| Area | Status |
+|---|---|
+| Password login, refresh (rotation + reuse detection), logout | Working |
+| Argon2 hashing, hashed refresh tokens, no default credentials | Working |
+| Terminal admin console | Login + dashboard only |
+| OAuth2 / OIDC (authorize, token, JWKS, discovery) | Planned (next) |
+| Asymmetric token signing (EdDSA/RS256) | Planned (next) |
+| MFA (TOTP / WebAuthn), audit log, admin API | Planned |
+| RBAC / policy engine | Schema only |
 
 ------------------------------------------------------------------------
 
@@ -160,17 +173,14 @@ This project is licensed under the **MIT License** -- see
 
 ## Security
 
-If you find a security vulnerability, please **report it privately** at:
-
-    security@yourproject.org
-
-Do **not** open public issues for security bugs.
+Please **do not** open public issues for vulnerabilities. See [`SECURITY.md`](SECURITY.md) for private reporting.
 
 ------------------------------------------------------------------------
 
 ## Contact / Community
 
 -   GitHub: https://github.com/soorajpsuresh74/ShellGuard\
+-   Docs: [`docs/architecture.md`](docs/architecture.md)\
 -   Issues: https://github.com/soorajpsuresh74/ShellGuard/issues
 
 ------------------------------------------------------------------------

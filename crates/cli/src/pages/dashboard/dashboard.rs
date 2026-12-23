@@ -18,13 +18,29 @@ pub fn draw_dashboard_page(f: &mut Frame, dashboard: &Dashboard) {
     // 1. Draw Navigation Sidebar
     draw_navigation_menu(f, chunks[0], &dashboard.navigation);
 
-    // 2. Draw Content Area (Placeholder for now)
+    let main_chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(5),
+            Constraint::Min(0),
+        ])
+        .split(chunks[1]);
+
+    let tenant_display = dashboard
+        .tenant
+        .clone()
+        .unwrap_or_else(|| "No tenant assigned".to_string());
+
+    let tenant_info = Paragraph::new(format!("Tenant: {}", tenant_display))
+        .block(Block::default().borders(Borders::ALL).title("Tenant"))
+        .alignment(Alignment::Left);
+
+    f.render_widget(tenant_info, main_chunks[0]);
+
     let page_title = format!("{:?}", dashboard.navigation.current_page());
     let content = Paragraph::new(format!("Content for {}", page_title))
         .block(Block::default().borders(Borders::ALL).title(page_title.as_str()))
         .alignment(Alignment::Center);
 
-    f.render_widget(content, chunks[1]);
+    f.render_widget(content, main_chunks[1]);
 }
-
-// Removed old embedded input handler from dashboard view. Input is handled in dashboard.methods.rs via pages::dashboard::handle_input.

@@ -1,5 +1,5 @@
 use reqwest::blocking::Client;
-use serde::Deserialize;
+use common::models::{RefreshRequest, RefreshResponse};
 
 use crate::configs::Config;
 use crate::utils::api::{ApiError, get_api_url};
@@ -10,15 +10,9 @@ pub fn refresh_token(config: &Config, refresh_token: &str) -> Result<(String, St
 
     let response = client
         .post(&url)
-        .json(&serde_json::json!({ "refresh_token": refresh_token }))
+        .json(&RefreshRequest { refresh_token: refresh_token.to_string() })
         .send()
         .map_err(|e| ApiError { status: 0, message: format!("Failed to send refresh request: {}", e) })?;
-
-    #[derive(Deserialize)]
-    struct RefreshResponse {
-        access_token: String,
-        refresh_token: String,
-    }
 
     if response.status().is_success() {
         let body: RefreshResponse = response

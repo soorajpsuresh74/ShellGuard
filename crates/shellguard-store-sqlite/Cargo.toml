@@ -1,0 +1,20 @@
+[package]
+name = "shellguard-store-sqlite"
+description = "SQLite storage backend for ShellGuard."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+shellguard-core = { path = "../shellguard-core" }
+async-trait.workspace = true
+rusqlite.workspace = true
+tokio = { workspace = true, features = ["rt"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
