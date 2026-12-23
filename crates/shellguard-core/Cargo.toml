@@ -1,0 +1,25 @@
+[package]
+name = "shellguard-core"
+description = "ShellGuard domain logic: users, tokens, authentication. No HTTP, no database."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+argon2.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+jsonwebtoken.workspace = true
+rand.workspace = true
+serde.workspace = true
+sha2.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }

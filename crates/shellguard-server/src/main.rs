@@ -1,38 +1,66 @@
-mod core;
-mod login;
+mod bootstrap;
+mod config;
+mod http;
 
-use axum::{
-    routing::post,
-    Router,
-};
-use login::user_repository::UserRepository;
-use login::auth_service::AuthService;
-use login::auth_controller;
-use neo4rs::Graph;
 use std::sync::Arc;
+use std::time::Duration;
 
-#[tokio::main]
-async fn main() {
-    // 1. Initialize Database
-    let graph = Arc::new(Graph::new("neo4j://localhost:7687", "neo4j", "password").await.expect("Failed to connect to Neo4j"));
+use shellguard_core::auth::service::AuthService;
+use shellguard_core::security::password::HashingPool;
+use shellguard_core::security::tokens::TokenService;
+use shellguard_core::store::Store;
+use shellguard_store_sqlite::SqliteStore;
+use tracing_subscriber::EnvFilter;
 
-    // 2. Initialize Schema
-    core::schemas::init_schema::init_schema(&graph).await.expect("Failed to initialize schema");
+use config::Config;
 
-    // 3. Initialize Layers
-    let user_repo = UserRepository::new(graph.clone());
-    let auth_service = AuthService::new(user_repo);
+// mimalloc returns freed memory to the OS promptly; glibc malloc kept every hashing buffer cached per thread.
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-    // 4. Build Router
-    let app = Router::new()
-        .route("/api/login", post(auth_controller::login))
-        .route("/api/refresh", post(auth_controller::refresh))
-        .route("/api/logout", post(auth_controller::logout)) 
-        .with_state(auth_service);
-    
+fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .init();
 
-    // 5. Run Server
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
-    // println!("Server running on http://localhost:8080");
-    axum::serve(listener, app).await.unwrap();
+    // Cap the blocking pool: every extra thread is another stack and allocator cache.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .max_blocking_threads(32)
+        .build()
+        .expect("failed to build tokio runtime");
+
+    if let Err(e) = runtime.block_on(run()) {
+        tracing::error!("fatal: {e}");
+        std::process::exit(1);
+    }
+}
+
+async fn run() -> Result<(), String> {
+    let config = Config::load()?;
+
+    let store: Arc<dyn Store> = Arc::new(SqliteStore::open(&config.db_path())?);
+    bootstrap::ensure_admin(store.as_ref(), &config).await?;
+
+    let tokens = TokenService::new(
+        &config.jwt_secret,
+        config.issuer.clone(),
+        config.access_ttl_secs,
+        config.refresh_ttl_secs,
+    );
+    let hashing = HashingPool::new(config.hash_concurrency, Duration::from_millis(config.hash_queue_ms));
+    tracing::info!(
+        "password hashing: max {} concurrent (~{} MiB peak), queue timeout {} ms",
+        config.hash_concurrency,
+        config.hash_concurrency * 19,
+        config.hash_queue_ms
+    );
+    let auth = AuthService::new(store, tokens, hashing).await?;
+    let app = http::router(auth);
+
+    let listener = tokio::net::TcpListener::bind(&config.bind)
+        .await
+        .map_err(|e| format!("cannot bind {}: {e}", config.bind))?;
+    tracing::info!("ShellGuard listening on http://{}", config.bind);
+    axum::serve(listener, app).await.map_err(|e| e.to_string())
 }

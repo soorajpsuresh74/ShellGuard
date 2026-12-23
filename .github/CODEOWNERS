@@ -1,0 +1,26 @@
+# Code owners are automatically requested for review on PRs touching these paths.
+# To make this binding: Settings -> Branches -> main -> "Require review from Code Owners".
+# Later match wins, so the specific rules below override the default.
+
+# Default: everything
+*                                   @soorajpsuresh74
+
+# Security-critical code: tokens, passwords, sessions, authz, storage of secrets
+/crates/shellguard-core/            @soorajpsuresh74
+/crates/shellguard-store-sqlite/    @soorajpsuresh74
+/crates/shellguard-server/src/http/ @soorajpsuresh74
+/crates/shellguard-server/src/config.rs      @soorajpsuresh74
+/crates/shellguard-server/src/bootstrap.rs   @soorajpsuresh74
+
+# Automation and policy: Claude/CI must never change these without a human owner
+/.github/                           @soorajpsuresh74
+/CLAUDE.md                          @soorajpsuresh74
+/.claude/                           @soorajpsuresh74
+/SECURITY.md                        @soorajpsuresh74
+/deploy/                            @soorajpsuresh74
+/deny.toml                          @soorajpsuresh74
+/Cargo.toml                         @soorajpsuresh74
+/Cargo.lock                         @soorajpsuresh74
+
+# Docs and roadmap
+/docs/                              @soorajpsuresh74

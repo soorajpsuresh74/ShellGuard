@@ -1,0 +1,66 @@
+# Weekly autopilot: Claude takes the next unfinished item from docs/ROADMAP.md and opens a PR.
+# It never merges and never pushes to main. A human reviews every PR; CI must pass.
+name: Roadmap autopilot
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Optional: a specific roadmap item to do instead of the next unchecked one"
+        required: false
+
+concurrency:
+  group: roadmap-autopilot
+  cancel-in-progress: false
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Skip if an autopilot PR is already open
+        id: gate
+        run: |
+          open=$(gh pr list --label autopilot --state open --json number --jq 'length')
+          echo "open=$open" >> "$GITHUB_OUTPUT"
+          [ "$open" = "0" ] || echo "An autopilot PR is already open; skipping."
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.gate.outputs.open == '0'
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        if: steps.gate.outputs.open == '0'
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.gate.outputs.open == '0'
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Load the shellguard-dev skill and read docs/ROADMAP.md.
+            Task: ${{ github.event.inputs.task || 'take the lowest-numbered unfinished roadmap item that is not blocked by an earlier one' }}.
+            Keep the change small enough to review in one sitting (one roadmap bullet, or a coherent pair).
+            Then:
+            1. Create branch `autopilot/<short-slug>` from main. Never commit to main.
+            2. Implement it with tests, following the skill's architecture, security and definition-of-done rules.
+            3. Run cargo fmt, clippy and tests for the server crates. If they fail, fix them.
+            4. Tick the roadmap box (use [~] if anything could not be verified) and update CHANGELOG.md.
+            5. Push the branch and open a PR with `gh pr create --label autopilot`. The description must state what
+               you ran, what passed, and anything unverified. Do not merge. Do not touch workflows, CLAUDE.md or SECURITY.md.
+            If the item is too large or blocked, open an issue explaining why instead of forcing a change.
+          claude_args: |
+            --max-turns 80
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(cargo:*),Bash(git:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh issue create:*)"
