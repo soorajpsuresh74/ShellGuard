@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  # Server-side crates. The TUI and web crates are built in their own job below.
+  SERVER_PKGS: -p shellguard-core -p shellguard-store-sqlite -p shellguard-server
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt ${{ env.SERVER_PKGS }} -- --check
+      - run: cargo clippy ${{ env.SERVER_PKGS }} --all-targets
+      - run: cargo test ${{ env.SERVER_PKGS }}
+
+  clients:
+    runs-on: ubuntu-latest
+    continue-on-error: true   # TUI/web are being reworked; promote to required once stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -p cli -p web
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile -t shellguard:ci .

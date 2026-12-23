@@ -1,0 +1,13 @@
+target/
+.vscode/
+.idea/
+.env
+data/
+*.log
+*.db
+*.db-wal
+*.db-shm
+jwt.secret
+crates/*/Cargo.lock
+
+.claude/settings.local.json
